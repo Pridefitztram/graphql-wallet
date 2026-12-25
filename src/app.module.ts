@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { ApolloDriver, type ApolloDriverConfig } from '@nestjs/apollo';
 import { Controller, Get, Module } from '@nestjs/common';
 import { GraphQLModule } from '@nestjs/graphql';
@@ -21,7 +22,10 @@ class HealthController {
     PrismaModule,
     GraphQLModule.forRoot<ApolloDriverConfig>({
       driver: ApolloDriver,
-      autoSchemaFile: true,
+      typeDefs: readFileSync(
+        new URL('./wallet.graphql', import.meta.url),
+        'utf8',
+      ),
       playground: false,
       includeStacktraceInErrorResponses: false,
       formatError(error) {

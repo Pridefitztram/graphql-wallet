@@ -1,0 +1,45 @@
+type Query {
+  ping: String!
+  user(name: String!): User
+}
+
+type User {
+  name: String!
+  accounts: [Account!]!
+  monthlyStats: [MonthlyStats!]!
+}
+
+type Account {
+  id: Int!
+  currency: String!
+  balance: String!
+  available: String!
+  transactions: [Transaction!]!
+}
+
+type Transaction {
+  id: Int!
+  amount: String!
+  createdAt: String!
+  status: TransactionStatus!
+  direction: Direction!
+}
+
+enum TransactionStatus {
+  HELD
+  COMPLETED
+  FAILED
+}
+
+enum Direction {
+  CREDIT
+  DEBIT
+}
+
+type MonthlyStats {
+  month: String!
+  currency: String!
+  income: String!
+  expense: String!
+  count: Int!
+}
