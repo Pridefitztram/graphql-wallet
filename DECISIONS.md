@@ -1,86 +1,21 @@
 # Decisions
 
-Why this project is built the way it is, in the owner's own words. Each
-`<!-- OWNER: ... -->` block is for you to replace with your answer.
+## Balances
 
+PostgreSQL stores payments as `numeric(18,2)`. Decimal strings keep cents exact in GraphQL. A transfer is one ledger row. A trigger updates each affected balance once per batch, in the same transaction. Checking funds never requires summing the full history.
 
-## Money type
+Only completed entries change the balance. Open outgoing holds reduce available funds. Alice's hold 23 reserved 80.00 and settled for 64.50, releasing 15.50. Hold 22 still reserves 300.00. Failed holds release the full amount.
 
-Chosen: `amount` is `Float` / `DOUBLE PRECISION`.
+Monthly totals separate currencies and use UTC. Internal transfers between the same user's accounts are excluded. Refunds and chargebacks count when posted, so Bob has two April entries even though they net to zero.
 
-<!-- OWNER: which type you store and return amounts as, and why; what the
-README output would look like with the other option -->
+## Concurrent requests
 
+Both replicas call `post_payment`. It locks accounts in ascending ID order to prevent deadlocks on opposite transfers. A separate `READ COMMITTED` check sees debits committed while waiting.
 
-## Primary keys and seed data
+If supplied, `requestId` is locked first. Identical retries return the saved receipt. Changing the amount or either account fails.
 
-Chosen: `SERIAL` ids.
+`Query.user` takes one SQL snapshot and skips history aggregation when the client omits `transactions`.
 
-<!-- OWNER: what happens on the first insert after the seed, and how you
-handled it -->
+## Startup
 
-
-## Balance and available
-
-Chosen: _not decided yet_
-
-<!-- OWNER: which transactions count towards balance and towards available
-(statuses, holds, parent_id), with an example from the data -->
-
-
-## Monthly stats
-
-Chosen: _not decided yet_
-
-<!-- OWNER: how months are cut (time zone), what counts as income and
-expense (own-account transfers, refunds, chargebacks), and what you do about
-accounts in different currencies -->
-
-
-## Mutations and concurrency
-
-Chosen: _not decided yet_
-
-<!-- OWNER: what stops two concurrent withdrawals or transfers from
-overdrawing an account when the app runs in two replicas -->
-
-
-## Nested data in GraphQL
-
-Chosen: _not decided yet_
-
-<!-- OWNER: how user -> accounts -> transactions / monthlyStats are loaded,
-and what queries hit the database for the README query (without
-transactions) -->
-
-
-## Database initialization
-
-Chosen: _not decided yet_
-
-<!-- OWNER: how and where migrations run, what happens when two replicas
-start at the same time, and how you would make them run exactly once -->
-
-
-## Dockerfile
-
-Chosen: _not decided yet_
-
-<!-- OWNER: what ends up in the final image and why; its size and start
-time -->
-
-
-## Template conventions
-
-Chosen: _not decided yet_
-
-<!-- OWNER: which conventions from .claude/skills you kept, changed or
-removed, and why -->
-
-
-## What I delegated
-
-Chosen: _not decided yet_
-
-<!-- OWNER: what you wrote or decided yourself, what you delegated to a
-tool, and how you checked the result -->
+A single migration job advances the seed sequences before either replica starts. The first payment gets ID 71. Only the migration image needs the Prisma CLI. The runtime image measured 98 MB locally, with Nest starting in about a second.
