@@ -43,3 +43,17 @@ type MonthlyStats {
   expense: String!
   count: Int!
 }
+
+type Mutation {
+  deposit(accountId: Int!, amount: String!, requestId: String): Receipt!
+  withdraw(accountId: Int!, amount: String!, requestId: String): Receipt!
+  transfer(fromAccountId: Int!, toAccountId: Int!, amount: String!, requestId: String): Receipt!
+}
+
+type Receipt {
+  id: Int!
+  amount: String!
+  createdAt: String!
+  fromAccountId: Int
+  toAccountId: Int
+}
