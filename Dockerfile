@@ -19,7 +19,7 @@ RUN ./node_modules/.bin/nest build
 
 FROM base AS runtime
 ENV NODE_ENV=production
-RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --ignore-scripts --prefer-offline --no-fund --no-audit
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --omit=optional --ignore-scripts --prefer-offline --no-fund --no-audit
 COPY --from=build /app/dist ./dist
 USER node
 CMD ["node", "dist/main.js"]
