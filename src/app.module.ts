@@ -11,7 +11,7 @@ class HealthController {
 
   @Get('ready')
   async ready() {
-    await this.db.$queryRaw`SELECT id FROM accounts LIMIT 1`;
+    await this.db.$queryRaw`SELECT id FROM account_funds LIMIT 1`;
     return { ready: true };
   }
 }
