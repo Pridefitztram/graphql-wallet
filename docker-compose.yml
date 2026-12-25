@@ -1,32 +1,63 @@
 services:
   db:
-    image: postgres:19
+    image: postgres:19-alpine
     environment:
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: wallet
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local_admin}
     volumes:
       - db-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "wallet"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
 
-  app:
-    build: .
+  migrate:
+    build:
+      context: .
+      target: migrate
     environment:
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/postgres
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-local_admin}@db/wallet
+      APP_PASSWORD: ${APP_PASSWORD:-local_app}
     depends_on:
       db:
         condition: service_healthy
 
-  nginx:
-    image: nginx:alpine
-    volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf:ro
-    ports:
-      - "3000:80"
+  app:
+    build: .
+    init: true
+    deploy:
+      replicas: 2
+    environment:
+      DATABASE_URL: postgresql://wallet_app:${APP_PASSWORD:-local_app}@db/wallet
+      LOCAL_DEMO: ${LOCAL_DEMO:-true}
+      API_TOKEN: ${API_TOKEN:-}
     depends_on:
-      - app
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3917/ready"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.28-alpine
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:${WALLET_PORT:-4100}:80"
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/ready"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
 
 volumes:
   db-data:

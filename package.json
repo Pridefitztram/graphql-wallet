@@ -1,20 +1,17 @@
 {
-  "name": "template-319",
+  "name": "graphql-wallet",
   "version": "0.0.1",
-  "description": "",
-  "author": "",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
-    "postinstall": "prisma generate",
-    "build": "nest build",
-    "format": "prettier --write \"src/**/*.ts\" prisma.config.ts",
+    "build": "prisma generate && nest build",
     "start": "nest start",
     "start:dev": "nest start --watch",
-    "start:debug": "nest start --debug --watch",
-    "start:prod": "node dist/main",
-    "lint": "eslint \"src/**/*.ts\" prisma.config.ts --fix"
+    "start:prod": "node dist/main.js",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "lint": "eslint \"src/**/*.ts\" prisma.config.ts",
+    "format": "prettier --write \"src/**/*.ts\" \"!src/generated/**\" \"tests/*.mjs\" prisma.config.ts"
   },
   "dependencies": {
     "@apollo/server": "^5.5.3",
